@@ -1,0 +1,14 @@
+Enter rows (1..10) and cols (1..10):
+Matrix A (1x1):
+  1
+Row sums: 1
+Max row sum index: 0 (sum = 1)
+Col sums: 1
+Max col sum index: 0 (sum = 1)
+Max element: 1 at (0, 0)
+Main diagonal sum: 1
+Secondary diagonal sum: 1
+Matrix B (1x1):
+  1
+Copied border cells: 1
+Border sum: 1

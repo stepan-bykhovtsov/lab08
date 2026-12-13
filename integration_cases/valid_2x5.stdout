@@ -1,0 +1,15 @@
+Enter rows (1..10) and cols (1..10):
+Matrix A (2x5):
+  1   3   5   7   9
+  2   4   6   8  10
+Row sums: 25 30
+Max row sum index: 1 (sum = 30)
+Col sums: 3 7 11 15 19
+Max col sum index: 4 (sum = 19)
+Max element: 10 at (1, 4)
+Diagonals: not computed (matrix is not square: 2 != 5)
+Matrix B (2x5):
+  1   3   5   7   9
+  2   4   6   8  10
+Copied border cells: 10
+Border sum: 55
