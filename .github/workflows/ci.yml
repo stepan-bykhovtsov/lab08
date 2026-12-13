@@ -14,26 +14,11 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Build project and test binaries
-        run: |
-          mkdir -p build
-          gcc -std=c17 -Wall -Wextra -Wpedantic -Werror -c main.c -o build/main.o
-          gcc -std=c17 -Wall -Wextra -Wpedantic -Werror -c matrix.c -o build/matrix.o
-          gcc -std=c17 -Wall -Wextra -Wpedantic -Werror -c tests.c -o build/tests.o
-          gcc -std=c17 -Wall -Wextra -Wpedantic -Werror -c integration_runner.c -o build/integration_runner.o
-          gcc -std=c17 -Wall -Wextra -Wpedantic -Werror -c experiment.c -o build/experiment.o
-          gcc -std=c17 -c testing_lib/unit_tests.c -o build/unit_tests_lib.o
-          gcc -std=c17 -D_POSIX_C_SOURCE=200809L -c testing_lib/integration_tests.c -o build/integration_tests_lib.o
-          gcc build/main.o build/matrix.o -o build/lab08
-          gcc build/tests.o build/matrix.o build/unit_tests_lib.o -lm -o build/unit_tests
-          gcc build/integration_runner.o build/integration_tests_lib.o -o build/integration_tests
-          gcc build/experiment.o build/matrix.o -o build/experiment
+      - name: Configure CMake (GCC, C17)
+        run: cmake -S . -B build -DCMAKE_C_COMPILER=gcc
 
-      - name: Run unit tests
-        run: ./build/unit_tests
+      - name: Build all CMake targets
+        run: cmake --build build
 
-      - name: Run integration tests
-        run: ./build/integration_tests ./build/lab08 integration_cases
-
-      - name: Run operation-count experiment
-        run: ./build/experiment
+      - name: Run CTest suite (unit_tests, integration_tests, experiment)
+        run: ctest --test-dir build --output-on-failure

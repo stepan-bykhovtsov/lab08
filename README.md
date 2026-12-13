@@ -42,12 +42,12 @@
 | [`matrix.h`](matrix.h) | Константы ёмкости (`MATRIX_MAX_ROWS`, `MATRIX_MAX_COLS`), структуры `Matrix`, `MatrixStats`, `BorderResult`, `MatrixOps` и полные контракты публичных функций |
 | [`matrix.c`](matrix.c) | Реализация валидации размеров, заполнения `A`, статистики по `A`, построения рамки `B` и подсчёта операций `MatrixOps` |
 | [`main.c`](main.c) | Консольный ввод/парсинг строк, валидация, вызов функций `matrix.h`, детерминированный вывод результатов |
-| [`CMakeLists.txt`](CMakeLists.txt) | Конфигурация сборки CMake (стандарт C17, предупреждения компилятора) |
+| [`CMakeLists.txt`](CMakeLists.txt) | Конфигурация сборки CMake (стандарт C17, цели `lab08`, `unit_tests`, `integration_tests`, `experiment`, строгие флаги `-Wall -Wextra -Wpedantic -Werror` для файлов проекта и интеграция с CTest) |
 | [`tests.c`](tests.c) | Модульные тесты (`testing_lib/unit_tests.h`): 7 групп, проверка граничных случаев, эталонной матрицы `B`, сохранения `A` и свойств на всех 100 размерах |
 | [`integration_runner.c`](integration_runner.c) | Раннер интеграционных тестов (`testing_lib/integration_tests.h`) по парам `.stdin`/`.stdout` |
 | [`integration_cases/`](integration_cases) | Набор из 13 интеграционных тест-кейсов (`.stdin`/`.stdout`) для валидных и ошибочных входов |
 | [`experiment.c`](experiment.c) | Программа измерения счётчиков операций `MatrixOps` на размерах `3x3`, `6x6`, `10x10` (Уровень 9) |
-| [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | Конфигурация GitHub Actions CI (сборка с `-Werror`, запуск unit/integration-тестов и эксперимента при PR в `main`) |
+| [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | Конфигурация GitHub Actions CI (конфигурация и сборка через CMake с GCC/C17, запуск CTest при PR в `main`) |
 | [`evidence/control_run.txt`](evidence/control_run.txt) | Журнал контрольных запусков программы на наборе нормальных, граничных и ошибочных входов |
 | [`TODO.md`](TODO.md) | Чеклист оставшихся внешних действий (GitHub-репозиторий, PR в `main`, устная защита) |
 
@@ -60,52 +60,45 @@
 
 ---
 
-## 4. Сборка и запуск
+## 4. Сборка и запуск (CMake и CTest)
 
-### Основная программа
+Все цели проекта (`lab08`, `unit_tests`, `integration_tests`, `experiment`) настроены в [`CMakeLists.txt`](CMakeLists.txt) для стандарта C17 с флагами `-Wall -Wextra -Wpedantic -Werror` на исходных файлах проекта и подключены к CTest.
+
+### Linux / macOS / одноконфигурационный генератор (Ninja, Unix Makefiles)
 ```sh
-gcc -std=c17 -Wall -Wextra -Wpedantic main.c matrix.c -o lab08.exe
-.\lab08.exe
+cmake -S . -B build
+cmake --build build
+ctest --test-dir build --output-on-failure
 ```
-*(На Linux/macOS: `-o lab08` и `./lab08`.)*
-
-### Модульные, интеграционные тесты и эксперимент (Уровни 9–10)
-На Linux / в CI (или в среде с POSIX `unistd.h`):
+Запуск собранных программ:
 ```sh
-mkdir -p build
-gcc -std=c17 -Wall -Wextra -Wpedantic -Werror -c main.c -o build/main.o
-gcc -std=c17 -Wall -Wextra -Wpedantic -Werror -c matrix.c -o build/matrix.o
-gcc -std=c17 -Wall -Wextra -Wpedantic -Werror -c tests.c -o build/tests.o
-gcc -std=c17 -Wall -Wextra -Wpedantic -Werror -c integration_runner.c -o build/integration_runner.o
-gcc -std=c17 -Wall -Wextra -Wpedantic -Werror -c experiment.c -o build/experiment.o
-gcc -std=c17 -c testing_lib/unit_tests.c -o build/unit_tests_lib.o
-gcc -std=c17 -D_POSIX_C_SOURCE=200809L -c testing_lib/integration_tests.c -o build/integration_tests_lib.o
-gcc build/main.o build/matrix.o -o build/lab08
-gcc build/tests.o build/matrix.o build/unit_tests_lib.o -lm -o build/unit_tests
-gcc build/integration_runner.o build/integration_tests_lib.o -o build/integration_tests
-gcc build/experiment.o build/matrix.o -o build/experiment
+./build/lab08
 ./build/unit_tests
 ./build/integration_tests ./build/lab08 integration_cases
 ./build/experiment
 ```
-На Windows (MinGW GCC, в PowerShell) флаг `-D_POSIX_C_SOURCE=200809L` не требуется, а целевые бинарники имеют суффикс `.exe`:
+
+### Windows (PowerShell + MinGW GCC)
 ```powershell
-New-Item -ItemType Directory -Force -Path build | Out-Null
-gcc -std=c17 -Wall -Wextra -Wpedantic -Werror -c main.c -o build/main.o
-gcc -std=c17 -Wall -Wextra -Wpedantic -Werror -c matrix.c -o build/matrix.o
-gcc -std=c17 -Wall -Wextra -Wpedantic -Werror -c tests.c -o build/tests.o
-gcc -std=c17 -Wall -Wextra -Wpedantic -Werror -c integration_runner.c -o build/integration_runner.o
-gcc -std=c17 -Wall -Wextra -Wpedantic -Werror -c experiment.c -o build/experiment.o
-gcc -std=c17 -c testing_lib/unit_tests.c -o build/unit_tests_lib.o
-gcc -std=c17 -c testing_lib/integration_tests.c -o build/integration_tests_lib.o
-gcc build/main.o build/matrix.o -o build/lab08.exe
-gcc build/tests.o build/matrix.o build/unit_tests_lib.o -lm -o build/unit_tests.exe
-gcc build/integration_runner.o build/integration_tests_lib.o -o build/integration_tests.exe
-gcc build/experiment.o build/matrix.o -o build/experiment.exe
+cmake -G "MinGW Makefiles" -S . -B build
+cmake --build build
+ctest --test-dir build --output-on-failure
+```
+Запуск собранных программ:
+```powershell
+.\build\lab08.exe
 .\build\unit_tests.exe
 .\build\integration_tests.exe .\build\lab08.exe integration_cases
 .\build\experiment.exe
 ```
+
+### Windows (многоконфигурационный генератор, например Visual Studio)
+```powershell
+cmake -S . -B build
+cmake --build build --config Debug
+ctest --test-dir build -C Debug --output-on-failure
+```
+Запуск собранных программ: `.\build\Debug\lab08.exe`, `.\build\Debug\experiment.exe`.
 
 ---
 
@@ -251,7 +244,7 @@ Border sum: 65
    - Используют [`testing_lib/integration_tests.h`](testing_lib/integration_tests.h) и проверяют 13 сценариев (`Total: 13, failed: 0`): 7 валидных (`3x4`, `3x3`, `1x1`, `1x5`, `5x1`, `2x5`, `10x10`) и 6 некорректных (`0 5`, `-2 3`, `11 4`, `abc 3`, `3 xyz`, `3 4 5`) с побайтовым сравнением `stdout` и кодом возврата `0`.
 3. **Непрерывная интеграция (GitHub Actions, [`.github/workflows/ci.yml`](.github/workflows/ci.yml)):**
    - Срабатывает автоматически на `pull_request` в ветку `main` (а также вручную через `workflow_dispatch`).
-   - На `ubuntu-latest` компилирует с `-std=c17 -Wall -Wextra -Wpedantic -Werror` основную программу `lab08`, модульные тесты `unit_tests`, интеграционные тесты `integration_tests` и `experiment`, после чего запускает все три бинарника.
+   - На `ubuntu-latest` выполняет конфигурацию и сборку через CMake (`cmake -S . -B build -DCMAKE_C_COMPILER=gcc`, `cmake --build build` со стандартом C17 и `-Wall -Wextra -Wpedantic -Werror` для всех исходных файлов проекта) и запускает набор CTest (`ctest --test-dir build --output-on-failure`: `unit_tests`, `integration_tests`, `experiment`).
 
 ---
 

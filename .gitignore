@@ -1,6 +1,7 @@
 ﻿cmake-build-debug
 cmake-build-*/
 build/
+build_cmake/
 .idea
 *.exe
 *.o
