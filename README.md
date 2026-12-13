@@ -263,6 +263,5 @@ Border sum: 65
 
 ## 12. Ссылки
 
-- Репозиторий GitHub: `[добавить URL удалённого репозитория после создания на GitHub — см. TODO.md]`
+- Репозиторий GitHub: `https://github.com/stepan-bykhovtsov/lab08`
 - Журнал контрольных запусков: [`evidence/control_run.txt`](evidence/control_run.txt)
-- Чеклист перед сдачей: [`TODO.md`](TODO.md)
