@@ -43,7 +43,8 @@
 | [`matrix.c`](matrix.c) | Реализация валидации размеров, заполнения `A`, статистики по `A`, построения рамки `B` и подсчёта операций `MatrixOps` |
 | [`main.c`](main.c) | Консольный ввод/парсинг строк, валидация, вызов функций `matrix.h`, детерминированный вывод результатов |
 | [`CMakeLists.txt`](CMakeLists.txt) | Конфигурация сборки CMake (стандарт C17, цели `lab08`, `unit_tests`, `integration_tests`, `experiment`, строгие флаги `-Wall -Wextra -Wpedantic -Werror` для файлов проекта, интеграция с CTest и опция `ENABLE_MULL` для Mull) |
-| [`tests.c`](tests.c) | Модульные тесты (`testing_lib/unit_tests.h`): 8 групп, проверка граничных случаев, эталонной матрицы `B`, сохранения `A`, счётчиков `MatrixOps`, границ `MatrixStats` и свойств на всех 100 размерах |
+| [`tests.c`](tests.c) | Точка входа модульных тестов (`testing_lib/unit_tests.h`): подключает модули из `tests/` через `#include` и запускает 7 верхнеуровневых тестовых наборов (256 проверок) |
+| [`tests/`](tests) | Модульные тестовые файлы (`test_helpers.c`, `test_validation.c`, `test_rectangular.c`, `test_square.c`, `test_boundary_sizes.c`, `test_ties_negatives.c`, `test_properties.c`, `test_ops_bounds.c`), разбитые на вложенные группы `begin_test_group`/`group_next` |
 | [`integration_runner.c`](integration_runner.c) | Раннер интеграционных тестов (`testing_lib/integration_tests.h`) по парам `.stdin`/`.stdout` |
 | [`integration_cases/`](integration_cases) | Набор из 19 интеграционных тест-кейсов (`.stdin`/`.stdout`) для валидных и ошибочных входов |
 | [`experiment.c`](experiment.c) | Программа измерения счётчиков операций `MatrixOps` на размерах `3x3`, `6x6`, `10x10` (Уровень 9) |
@@ -250,14 +251,15 @@ Border sum: 65
 
 ## 10. Автоматические тесты и CI (Уровень 10)
 
-1. **Модульные тесты ([`tests.c`](tests.c)):**
-   - Используют библиотеку [`testing_lib/unit_tests.h`](testing_lib/unit_tests.h) и включают 8 тестовых групп (`256 passed, 0 failed`):
-     - валидация и отказ при недопустимых размерах (`<= 0`, `> 10`, нулевые указатели, алиасинг `a == b`) до обращения к матрицам;
-     - эталонная проверка матрицы `B` (граница и нули внутри) и всех статистик для `3×4`, `3×3`, `4×4`, `1×1`, `1×5`, `5×1`, `10×10`;
-     - разрешение ничьих и работа с отрицательными/произвольными значениями;
-     - проверка сохранения `A` неизменной после построения `B`;
-     - проверка счётчиков операций `MatrixOps` (при `NULL` и ненулевом указателе) и граничных сентинелов в `MatrixStats` за пределами активных размеров;
-     - **проверка общих свойств на всех 100 допустимых размерах (`1..10 × 1..10`):** формула `copied_count`, тождество суммы `A` (`n*(n+1)/2`), нулевая внутренность `B`, совпадение границы `B` с границей `A` и равенство суммы `B` и `border_sum`.
+1. **Модульные тесты ([`tests.c`](tests.c), [`tests/`](tests)):**
+   - Используют библиотеку [`testing_lib/unit_tests.h`](testing_lib/unit_tests.h) (`begin_test_group` / `group_next` / `end_test_group`) и организованы в виде 7 модульных файлов с тестами и вспомогательного модуля `tests/test_helpers.c`, подключаемых из `tests.c` (`256 passed, 0 failed`):
+     - [`tests/test_validation.c`](tests/test_validation.c) — валидация и отказ при недопустимых размерах (`<= 0`, `> 10`, нулевые указатели, алиасинг `a == b`) до обращения к матрицам (30 проверок);
+     - [`tests/test_rectangular.c`](tests/test_rectangular.c) — эталонная проверка прямоугольной матрицы `3×4` (`fill_columns`, `compute_stats`, `build_border`, сохранение `A`, нули внутри `B`, 47 проверок);
+     - [`tests/test_square.c`](tests/test_square.c) — эталонная проверка квадратных матриц `3×3` и `4×4`, включая суммы обеих диагоналей (67 проверок);
+     - [`tests/test_boundary_sizes.c`](tests/test_boundary_sizes.c) — граничные размеры `1×1`, `1×5`, `5×1`, `10×10` без двойного учёта (71 проверка);
+     - [`tests/test_ties_negatives.c`](tests/test_ties_negatives.c) — разрешение ничьих (меньший индекс для строк/столбцов, первое вхождение для максимума) и работа с отрицательными/произвольными значениями (12 проверок);
+     - [`tests/test_properties.c`](tests/test_properties.c) — **проверка общих инвариантов на всех 100 допустимых размерах (`1..10 × 1..10`):** формула `copied_count`, тождество суммы `A` (`n*(n+1)/2`), нулевая внутренность `B`, совпадение границы `B` с границей `A` и равенство суммы `B` и `border_sum` (6 проверок);
+     - [`tests/test_ops_bounds.c`](tests/test_ops_bounds.c) — проверка счётчиков операций `MatrixOps` (при `NULL` и ненулевом указателе) и граничных сентинелов в `MatrixStats` за пределами активных размеров (23 проверки).
 2. **Интеграционные тесты ([`integration_runner.c`](integration_runner.c), `integration_cases/`):**
    - Используют [`testing_lib/integration_tests.h`](testing_lib/integration_tests.h) и проверяют 19 сценариев (`Total: 19, failed: 0`): 9 валидных (`3x4`, `3x3`, `1x1`, `1x5`, `5x1`, `2x5`, `10x10`, многострочный `3\n4`, ввод без завершающего `\n`) и 10 некорректных (`0 5`, `-2 3`, `11 4`, `abc 3`, `3 xyz`, `3 4 5`, `INT_MIN`, `INT_MAX`, строка длиннее 256 байт, обрыв на EOF) с побайтовым сравнением `stdout` и кодом возврата `0`.
 3. **Непрерывная интеграция (GitHub Actions, [`.github/workflows/ci.yml`](.github/workflows/ci.yml)):**
