@@ -1,0 +1,2 @@
+Enter rows (1..10) and cols (1..10):
+Error: dimensions out of range (1 <= r <= 10, 1 <= c <= 10).

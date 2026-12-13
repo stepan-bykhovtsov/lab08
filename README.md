@@ -42,12 +42,14 @@
 | [`matrix.h`](matrix.h) | Константы ёмкости (`MATRIX_MAX_ROWS`, `MATRIX_MAX_COLS`), структуры `Matrix`, `MatrixStats`, `BorderResult`, `MatrixOps` и полные контракты публичных функций |
 | [`matrix.c`](matrix.c) | Реализация валидации размеров, заполнения `A`, статистики по `A`, построения рамки `B` и подсчёта операций `MatrixOps` |
 | [`main.c`](main.c) | Консольный ввод/парсинг строк, валидация, вызов функций `matrix.h`, детерминированный вывод результатов |
-| [`CMakeLists.txt`](CMakeLists.txt) | Конфигурация сборки CMake (стандарт C17, цели `lab08`, `unit_tests`, `integration_tests`, `experiment`, строгие флаги `-Wall -Wextra -Wpedantic -Werror` для файлов проекта и интеграция с CTest) |
-| [`tests.c`](tests.c) | Модульные тесты (`testing_lib/unit_tests.h`): 7 групп, проверка граничных случаев, эталонной матрицы `B`, сохранения `A` и свойств на всех 100 размерах |
+| [`CMakeLists.txt`](CMakeLists.txt) | Конфигурация сборки CMake (стандарт C17, цели `lab08`, `unit_tests`, `integration_tests`, `experiment`, строгие флаги `-Wall -Wextra -Wpedantic -Werror` для файлов проекта, интеграция с CTest и опция `ENABLE_MULL` для Mull) |
+| [`tests.c`](tests.c) | Модульные тесты (`testing_lib/unit_tests.h`): 8 групп, проверка граничных случаев, эталонной матрицы `B`, сохранения `A`, счётчиков `MatrixOps`, границ `MatrixStats` и свойств на всех 100 размерах |
 | [`integration_runner.c`](integration_runner.c) | Раннер интеграционных тестов (`testing_lib/integration_tests.h`) по парам `.stdin`/`.stdout` |
-| [`integration_cases/`](integration_cases) | Набор из 13 интеграционных тест-кейсов (`.stdin`/`.stdout`) для валидных и ошибочных входов |
+| [`integration_cases/`](integration_cases) | Набор из 19 интеграционных тест-кейсов (`.stdin`/`.stdout`) для валидных и ошибочных входов |
 | [`experiment.c`](experiment.c) | Программа измерения счётчиков операций `MatrixOps` на размерах `3x3`, `6x6`, `10x10` (Уровень 9) |
-| [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | Конфигурация GitHub Actions CI (конфигурация и сборка через CMake с GCC/C17, запуск CTest при PR в `main`) |
+| [`mull.yml`](mull.yml) | Конфигурация мутационного тестирования Mull (`mutators: [cxx_default]`, мутация только `matrix.c` и `main.c`) |
+| [`scripts/run_mull.sh`](scripts/run_mull.sh) | Скрипт запуска сборки Clang 19 + `ENABLE_MULL=ON`, CTest и `mull-runner-19` в WSL Debian с автоочисткой каталога сборки |
+| [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | Конфигурация GitHub Actions CI (конфигурация и сборка через CMake с GCC/C17, запуск CTest при PR в `main`; Mull в CI не включён) |
 | [`evidence/control_run.txt`](evidence/control_run.txt) | Журнал контрольных запусков программы на наборе нормальных, граничных и ошибочных входов |
 | [`TODO.md`](TODO.md) | Чеклист оставшихся внешних действий (GitHub-репозиторий, PR в `main`, устная защита) |
 
@@ -99,6 +101,21 @@ cmake --build build --config Debug
 ctest --test-dir build -C Debug --output-on-failure
 ```
 Запуск собранных программ: `.\build\Debug\lab08.exe`, `.\build\Debug\experiment.exe`.
+
+### Мутационное тестирование (Mull LLVM/Clang 19 через WSL Debian)
+По умолчанию `ENABLE_MULL=OFF`, поэтому обычная сборка и CI работают без Clang и Mull. Для локального мутационного тестирования в `wsl -d Debian` (где установлены `clang-19` и `mull-runner-19` с плагином `/usr/lib/mull-ir-frontend-19`) предусмотрен скрипт [`scripts/run_mull.sh`](scripts/run_mull.sh):
+```bash
+./scripts/run_mull.sh
+```
+Или вручную по шагам через CMake:
+```bash
+cmake -S . -B build-mull -DCMAKE_C_COMPILER=clang-19 -DENABLE_MULL=ON
+cmake --build build-mull
+ctest --test-dir build-mull --output-on-failure
+mull-runner-19 --timeout=5000 "./build-mull/unit_tests"
+mull-runner-19 --timeout=5000 --allow-surviving --test-program "./build-mull/integration_tests" "./build-mull/lab08" "./build-mull/lab08" integration_cases
+```
+*(При `ENABLE_MULL=ON` инструментация `-fpass-plugin=... -g -grecord-command-line` подключается только к `main.c` и `matrix.c`; тестовые раннеры и `testing_lib/` не мутируются.)*
 
 ---
 
@@ -234,17 +251,26 @@ Border sum: 65
 ## 10. Автоматические тесты и CI (Уровень 10)
 
 1. **Модульные тесты ([`tests.c`](tests.c)):**
-   - Используют библиотеку [`testing_lib/unit_tests.h`](testing_lib/unit_tests.h) и включают 7 тестовых групп (`233 passed, 0 failed`):
+   - Используют библиотеку [`testing_lib/unit_tests.h`](testing_lib/unit_tests.h) и включают 8 тестовых групп (`256 passed, 0 failed`):
      - валидация и отказ при недопустимых размерах (`<= 0`, `> 10`, нулевые указатели, алиасинг `a == b`) до обращения к матрицам;
      - эталонная проверка матрицы `B` (граница и нули внутри) и всех статистик для `3×4`, `3×3`, `4×4`, `1×1`, `1×5`, `5×1`, `10×10`;
      - разрешение ничьих и работа с отрицательными/произвольными значениями;
      - проверка сохранения `A` неизменной после построения `B`;
+     - проверка счётчиков операций `MatrixOps` (при `NULL` и ненулевом указателе) и граничных сентинелов в `MatrixStats` за пределами активных размеров;
      - **проверка общих свойств на всех 100 допустимых размерах (`1..10 × 1..10`):** формула `copied_count`, тождество суммы `A` (`n*(n+1)/2`), нулевая внутренность `B`, совпадение границы `B` с границей `A` и равенство суммы `B` и `border_sum`.
 2. **Интеграционные тесты ([`integration_runner.c`](integration_runner.c), `integration_cases/`):**
-   - Используют [`testing_lib/integration_tests.h`](testing_lib/integration_tests.h) и проверяют 13 сценариев (`Total: 13, failed: 0`): 7 валидных (`3x4`, `3x3`, `1x1`, `1x5`, `5x1`, `2x5`, `10x10`) и 6 некорректных (`0 5`, `-2 3`, `11 4`, `abc 3`, `3 xyz`, `3 4 5`) с побайтовым сравнением `stdout` и кодом возврата `0`.
+   - Используют [`testing_lib/integration_tests.h`](testing_lib/integration_tests.h) и проверяют 19 сценариев (`Total: 19, failed: 0`): 9 валидных (`3x4`, `3x3`, `1x1`, `1x5`, `5x1`, `2x5`, `10x10`, многострочный `3\n4`, ввод без завершающего `\n`) и 10 некорректных (`0 5`, `-2 3`, `11 4`, `abc 3`, `3 xyz`, `3 4 5`, `INT_MIN`, `INT_MAX`, строка длиннее 256 байт, обрыв на EOF) с побайтовым сравнением `stdout` и кодом возврата `0`.
 3. **Непрерывная интеграция (GitHub Actions, [`.github/workflows/ci.yml`](.github/workflows/ci.yml)):**
    - Срабатывает автоматически на `pull_request` в ветку `main` (а также вручную через `workflow_dispatch`).
    - На `ubuntu-latest` выполняет конфигурацию и сборку через CMake (`cmake -S . -B build -DCMAKE_C_COMPILER=gcc`, `cmake --build build` со стандартом C17 и `-Wall -Wextra -Wpedantic -Werror` для всех исходных файлов проекта) и запускает набор CTest (`ctest --test-dir build --output-on-failure`: `unit_tests`, `integration_tests`, `experiment`).
+   - Мутационное тестирование Mull в CI/CD (`.github/workflows/ci.yml`) на данном этапе **не включено** и выполняется локально через WSL.
+4. **Мутационное тестирование (Mull LLVM/Clang 19, [`mull.yml`](mull.yml), [`scripts/run_mull.sh`](scripts/run_mull.sh)):**
+   - Мутаторы: `cxx_default`, область мутации ограничена рабочими модулями `matrix.c` и `main.c`.
+   - `unit_tests` (`mull-runner-19 --timeout=5000 "./build-mull/unit_tests"`): **76/76 мутантов уничтожено — Mutation score: 100%** (`All mutations have been killed`).
+   - `integration_tests` (`--test-program` на `lab08`): **95/107 мутантов уничтожено — Mutation score: 88%** (`12` выживших, снижено с `18` после добавления 6 граничных CLI-тестов):
+     - `11` в `matrix.c` (`matrix.c:6,12,18,24,34,70,73,93,103,105,113`) — полностью уничтожаются в `unit_tests` (CLI `lab08` передаёт `ops = NULL`, печатает только активные индексы и заполняет `A` строго возрастающими числами без ничьих);
+     - `1` в `main.c` (`main.c:44`, `buf[len - 1]` -> `buf[len + 1]`) — эквивалентный/невалидный мутант выхода за границу стекового буфера `buf[256]`.
+   - Совокупное покрытие мутантов по `unit_tests` (`76/76` в `matrix.c`) и `integration_tests` (`30/31` в `main.c`): **106/107 (99.1%)**.
 
 ---
 

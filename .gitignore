@@ -2,8 +2,12 @@
 cmake-build-*/
 build/
 build_cmake/
+build-*/
 .idea
 *.exe
 *.o
 *.obj
 *.out
+*.sqlite
+mull-*.json
+mull-*.sqlite

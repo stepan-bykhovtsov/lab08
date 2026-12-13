@@ -1,0 +1,12 @@
+mutators:
+  - cxx_default
+
+includePaths:
+  - .*matrix\.c$
+  - .*main\.c$
+
+excludePaths:
+  - .*testing_lib.*
+  - .*tests\.c$
+  - .*integration_runner\.c$
+  - .*experiment\.c$
