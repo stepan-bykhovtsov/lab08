@@ -142,7 +142,7 @@ int matrix_build_border(const Matrix *a, Matrix *b, BorderResult *res, MatrixOps
     }
 
     int target_rows = a->rows;
-    int target_cols = a->cols;
+    int target_cols = a->rows;
     if (!matrix_validate_dims(target_rows, target_cols)) {
         return 0;
     }
