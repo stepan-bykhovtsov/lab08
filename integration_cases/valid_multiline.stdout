@@ -1,0 +1,17 @@
+Enter rows (1..10) and cols (1..10):
+Matrix A (3x4):
+  1   4   7  10
+  2   5   8  11
+  3   6   9  12
+Row sums: 22 26 30
+Max row sum index: 2 (sum = 30)
+Col sums: 6 15 24 33
+Max col sum index: 3 (sum = 33)
+Max element: 12 at (2, 3)
+Diagonals: not computed (matrix is not square: 3 != 4)
+Matrix B (3x4):
+  1   4   7  10
+  2   0   0  11
+  3   6   9  12
+Copied border cells: 10
+Border sum: 65
